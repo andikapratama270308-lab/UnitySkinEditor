@@ -1,0 +1,37 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ekstrak zip (kalau yang di-push masih berupa zip)
+        run: |
+          if [ ! -f settings.gradle ]; then
+            ZIP=$(ls *.zip 2>/dev/null | head -n 1)
+            test -n "$ZIP" || { echo "Zip atau project tidak ditemukan"; exit 1; }
+            unzip -o "$ZIP" -x '.github/*' -d .
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build
+        run: gradle --no-daemon :app:assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UnitySkinEditor-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
